@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+
+{% block title %}Sales - Grocery Store Management System{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>
+                <i class="fas fa-shopping-cart me-2"></i>Sales Management
+            </h1>
+            <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#saleModal">
+                <i class="fas fa-plus me-2"></i>New Sale
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Sales Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <div class="row align-items-center">
+                    <div class="col-md-6">
+                        <h5 class="mb-0">Sales History</h5>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="searchInput" placeholder="Search sales...">
+                            <button class="btn btn-outline-secondary" type="button" id="searchBtn">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="salesTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Product</th>
+                                <th>Quantity</th>
+                                <th>Unit Price</th>
+                                <th>Total Amount</th>
+                                <th>Sale Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Data will be loaded via JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Sale Modal -->
+<div class="modal fade" id="saleModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Record New Sale</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="saleForm">
+                    <div class="mb-3">
+                        <label for="saleProduct" class="form-label">Product *</label>
+                        <select class="form-select" id="saleProduct" required>
+                            <option value="">Select Product</option>
+                        </select>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="saleQuantity" class="form-label">Quantity *</label>
+                            <input type="number" class="form-control" id="saleQuantity" min="1" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="saleUnitPrice" class="form-label">Unit Price *</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" class="form-control" id="saleUnitPrice" step="0.01" min="0" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="saleTotal" class="form-label">Total Amount</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" class="form-control" id="saleTotal" step="0.01" readonly>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info" id="stockInfo" style="display: none;">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <span id="stockMessage"></span>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" id="saveSaleBtn">Record Sale</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let products = [];
+let sales = [];
+
+$(document).ready(function() {
+    loadProducts();
+    loadSales();
+    
+    // Event listeners
+    $('#saveSaleBtn').click(saveSale);
+    $('#saleProduct').change(onProductChange);
+    $('#saleQuantity, #saleUnitPrice').on('input', calculateTotal);
+    $('#searchBtn').click(filterSales);
+    $('#searchInput').keyup(function(e) {
+        if (e.keyCode === 13) {
+            filterSales();
+        }
+    });
+    
+    // Reset form when modal is closed
+    $('#saleModal').on('hidden.bs.modal', function() {
+        resetForm();
+    });
+});
+
+function loadProducts() {
+    $.get('/api/products')
+        .done(function(data) {
+            products = data;
+            const select = $('#saleProduct');
+            select.empty().append('<option value="">Select Product</option>');
+            data.forEach(function(product) {
+                select.append(`<option value="${product.id}" data-price="${product.price}" data-stock="${product.stock_quantity}">${product.name} (Stock: ${product.stock_quantity})</option>`);
+            });
+        })
+        .fail(function() {
+            showAlert('Failed to load products', 'danger');
+        });
+}
+
+function loadSales() {
+    $.get('/api/sales')
+        .done(function(data) {
+            sales = data;
+            displaySales(data);
+        })
+        .fail(function() {
+            showAlert('Failed to load sales', 'danger');
+        });
+}
+
+function displaySales(salesToShow) {
+    const tbody = $('#salesTable tbody');
+    tbody.empty();
+    
+    salesToShow.forEach(function(sale) {
+        const row = `
+            <tr>
+                <td>${sale.id}</td>
+                <td>${sale.product_name}</td>
+                <td>${sale.quantity}</td>
+                <td>$${sale.unit_price.toFixed(2)}</td>
+                <td>$${sale.total_amount.toFixed(2)}</td>
+                <td>${new Date(sale.sale_date).toLocaleString()}</td>
+            </tr>
+        `;
+        tbody.append(row);
+    });
+}
+
+function filterSales() {
+    const searchTerm = $('#searchInput').val().toLowerCase();
+    const filtered = sales.filter(sale => 
+        sale.product_name.toLowerCase().includes(searchTerm)
+    );
+    displaySales(filtered);
+}
+
+function onProductChange() {
+    const productId = $('#saleProduct').val();
+    const selectedOption = $('#saleProduct option:selected');
+    
+    if (productId) {
+        const price = parseFloat(selectedOption.data('price'));
+        const stock = parseInt(selectedOption.data('stock'));
+        
+        $('#saleUnitPrice').val(price);
+        $('#stockInfo').show();
+        $('#stockMessage').text(`Available stock: ${stock} units`);
+        
+        if (stock < 10) {
+            $('#stockInfo').removeClass('alert-info').addClass('alert-warning');
+        } else {
+            $('#stockInfo').removeClass('alert-warning').addClass('alert-info');
+        }
+        
+        calculateTotal();
+    } else {
+        $('#stockInfo').hide();
+        $('#saleUnitPrice').val('');
+        $('#saleTotal').val('');
+    }
+}
+
+function calculateTotal() {
+    const quantity = parseInt($('#saleQuantity').val()) || 0;
+    const unitPrice = parseFloat($('#saleUnitPrice').val()) || 0;
+    const total = quantity * unitPrice;
+    
+    $('#saleTotal').val(total.toFixed(2));
+}
+
+function saveSale() {
+    const formData = {
+        product_id: parseInt($('#saleProduct').val()),
+        quantity: parseInt($('#saleQuantity').val()),
+        unit_price: parseFloat($('#saleUnitPrice').val()),
+        total_amount: parseFloat($('#saleTotal').val())
+    };
+    
+    $.ajax({
+        url: '/api/sales',
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify(formData),
+        success: function() {
+            showAlert('Sale recorded successfully', 'success');
+            loadSales();
+            loadProducts(); // Refresh to update stock
+            $('#saleModal').modal('hide');
+        },
+        error: function(xhr) {
+            const response = JSON.parse(xhr.responseText);
+            showAlert(response.error || 'Failed to record sale', 'danger');
+        }
+    });
+}
+
+function resetForm() {
+    $('#saleForm')[0].reset();
+    $('#stockInfo').hide();
+}
+
+function showAlert(message, type) {
+    const alert = `
+        <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    $('main').prepend(alert);
+    
+    // Auto-dismiss after 5 seconds
+    setTimeout(function() {
+        $('.alert').alert('close');
+    }, 5000);
+}
+</script>
+{% endblock %}
