@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Grocery Store Management System{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">
+            <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+        </h1>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title" id="total-products">-</h4>
+                        <p class="card-text">Total Products</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-box fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title" id="total-sales">$0.00</h4>
+                        <p class="card-text">Total Sales</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-dollar-sign fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title" id="low-stock">-</h4>
+                        <p class="card-text">Low Stock Items</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-exclamation-triangle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title" id="recent-sales">-</h4>
+                        <p class="card-text">Recent Sales (7 days)</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-chart-line fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-bolt me-2"></i>Quick Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-2">
+                        <a href="{{ url_for('products') }}" class="btn btn-outline-primary w-100">
+                            <i class="fas fa-plus me-2"></i>Add Product
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{{ url_for('sales') }}" class="btn btn-outline-success w-100">
+                            <i class="fas fa-shopping-cart me-2"></i>New Sale
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{{ url_for('inventory') }}" class="btn btn-outline-warning w-100">
+                            <i class="fas fa-warehouse me-2"></i>Check Inventory
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{{ url_for('reports') }}" class="btn btn-outline-info w-100">
+                            <i class="fas fa-chart-bar me-2"></i>View Reports
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Sales -->
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-history me-2"></i>Recent Sales
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped" id="recent-sales-table">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Quantity</th>
+                                <th>Price</th>
+                                <th>Total</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Data will be loaded via JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Low Stock Alert
+                </h5>
+            </div>
+            <div class="card-body">
+                <div id="low-stock-list">
+                    <!-- Data will be loaded via JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    loadDashboardData();
+    
+    // Refresh data every 30 seconds
+    setInterval(loadDashboardData, 30000);
+});
+
+function loadDashboardData() {
+    // Load summary data
+    $.get('/api/reports/summary')
+        .done(function(data) {
+            $('#total-products').text(data.total_products);
+            $('#total-sales').text('$' + data.total_sales.toFixed(2));
+            $('#low-stock').text(data.low_stock_products);
+            $('#recent-sales').text(data.recent_sales_count);
+        })
+        .fail(function() {
+            console.error('Failed to load summary data');
+        });
+    
+    // Load recent sales
+    $.get('/api/sales')
+        .done(function(data) {
+            const tbody = $('#recent-sales-table tbody');
+            tbody.empty();
+            
+            data.slice(0, 10).forEach(function(sale) {
+                const row = `
+                    <tr>
+                        <td>${sale.product_name}</td>
+                        <td>${sale.quantity}</td>
+                        <td>$${sale.unit_price.toFixed(2)}</td>
+                        <td>$${sale.total_amount.toFixed(2)}</td>
+                        <td>${new Date(sale.sale_date).toLocaleDateString()}</td>
+                    </tr>
+                `;
+                tbody.append(row);
+            });
+        })
+        .fail(function() {
+            console.error('Failed to load recent sales');
+        });
+    
+    // Load low stock products
+    $.get('/api/products')
+        .done(function(data) {
+            const lowStockList = $('#low-stock-list');
+            lowStockList.empty();
+            
+            const lowStockProducts = data.filter(product => product.stock_quantity < 10);
+            
+            if (lowStockProducts.length === 0) {
+                lowStockList.html('<p class="text-success">All products are well stocked!</p>');
+            } else {
+                lowStockProducts.forEach(function(product) {
+                    const item = `
+                        <div class="alert alert-warning alert-sm mb-2">
+                            <strong>${product.name}</strong><br>
+                            <small>Stock: ${product.stock_quantity} units</small>
+                        </div>
+                    `;
+                    lowStockList.append(item);
+                });
+            }
+        })
+        .fail(function() {
+            console.error('Failed to load low stock products');
+        });
+}
+</script>
+{% endblock %}

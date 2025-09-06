@@ -1,0 +1,477 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - Grocery Store Management System{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">
+            <i class="fas fa-chart-bar me-2"></i>Reports & Analytics
+        </h1>
+    </div>
+</div>
+
+<!-- Report Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title" id="total-revenue">$0.00</h4>
+                        <p class="card-text">Total Revenue</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-dollar-sign fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title" id="total-sales-count">-</h4>
+                        <p class="card-text">Total Sales</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-shopping-cart fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title" id="avg-sale-amount">$0.00</h4>
+                        <p class="card-text">Average Sale</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-chart-line fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title" id="inventory-value">$0.00</h4>
+                        <p class="card-text">Inventory Value</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-warehouse fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Date Range Filter -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-3">
+                        <label for="startDate" class="form-label">Start Date</label>
+                        <input type="date" class="form-control" id="startDate">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="endDate" class="form-label">End Date</label>
+                        <input type="date" class="form-control" id="endDate">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">&nbsp;</label>
+                        <button class="btn btn-primary w-100" id="filterBtn">
+                            <i class="fas fa-filter me-1"></i>Filter
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">&nbsp;</label>
+                        <button class="btn btn-outline-secondary w-100" id="resetBtn">
+                            <i class="fas fa-undo me-1"></i>Reset
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Sales Report -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-line me-2"></i>Sales Report
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped" id="salesReportTable">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Product</th>
+                                <th>Quantity Sold</th>
+                                <th>Unit Price</th>
+                                <th>Total Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Data will be loaded via JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top Selling Products -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-trophy me-2"></i>Top Selling Products
+                </h5>
+            </div>
+            <div class="card-body">
+                <div id="topProductsList">
+                    <!-- Data will be loaded via JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>Sales by Category
+                </h5>
+            </div>
+            <div class="card-body">
+                <div id="categorySalesList">
+                    <!-- Data will be loaded via JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Inventory Report -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-warehouse me-2"></i>Inventory Report
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped" id="inventoryReportTable">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Category</th>
+                                <th>Current Stock</th>
+                                <th>Unit Price</th>
+                                <th>Stock Value</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Data will be loaded via JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let sales = [];
+let products = [];
+let filteredSales = [];
+
+$(document).ready(function() {
+    // Set default date range (last 30 days)
+    const endDate = new Date();
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - 30);
+    
+    $('#endDate').val(endDate.toISOString().split('T')[0]);
+    $('#startDate').val(startDate.toISOString().split('T')[0]);
+    
+    loadData();
+    
+    // Event listeners
+    $('#filterBtn').click(filterReports);
+    $('#resetBtn').click(resetFilters);
+});
+
+function loadData() {
+    // Load sales data
+    $.get('/api/sales')
+        .done(function(data) {
+            sales = data;
+            filteredSales = data;
+            loadSalesReport();
+            loadTopProducts();
+            loadCategorySales();
+        })
+        .fail(function() {
+            showAlert('Failed to load sales data', 'danger');
+        });
+    
+    // Load products data
+    $.get('/api/products')
+        .done(function(data) {
+            products = data;
+            loadInventoryReport();
+            calculateInventoryValue();
+        })
+        .fail(function() {
+            showAlert('Failed to load products data', 'danger');
+        });
+    
+    // Load summary data
+    $.get('/api/reports/summary')
+        .done(function(data) {
+            $('#total-revenue').text('$' + data.total_sales.toFixed(2));
+            $('#total-sales-count').text(data.recent_sales_count);
+            $('#avg-sale-amount').text('$' + (data.total_sales / Math.max(data.recent_sales_count, 1)).toFixed(2));
+        })
+        .fail(function() {
+            console.error('Failed to load summary data');
+        });
+}
+
+function filterReports() {
+    const startDate = $('#startDate').val();
+    const endDate = $('#endDate').val();
+    
+    if (!startDate || !endDate) {
+        showAlert('Please select both start and end dates', 'warning');
+        return;
+    }
+    
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    end.setHours(23, 59, 59, 999); // Include the entire end date
+    
+    filteredSales = sales.filter(function(sale) {
+        const saleDate = new Date(sale.sale_date);
+        return saleDate >= start && saleDate <= end;
+    });
+    
+    loadSalesReport();
+    loadTopProducts();
+    loadCategorySales();
+}
+
+function resetFilters() {
+    const endDate = new Date();
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - 30);
+    
+    $('#endDate').val(endDate.toISOString().split('T')[0]);
+    $('#startDate').val(startDate.toISOString().split('T')[0]);
+    
+    filteredSales = sales;
+    loadSalesReport();
+    loadTopProducts();
+    loadCategorySales();
+}
+
+function loadSalesReport() {
+    const tbody = $('#salesReportTable tbody');
+    tbody.empty();
+    
+    let totalRevenue = 0;
+    
+    filteredSales.forEach(function(sale) {
+        totalRevenue += sale.total_amount;
+        
+        const row = `
+            <tr>
+                <td>${new Date(sale.sale_date).toLocaleDateString()}</td>
+                <td>${sale.product_name}</td>
+                <td>${sale.quantity}</td>
+                <td>$${sale.unit_price.toFixed(2)}</td>
+                <td>$${sale.total_amount.toFixed(2)}</td>
+            </tr>
+        `;
+        tbody.append(row);
+    });
+    
+    // Update total revenue for filtered data
+    $('#total-revenue').text('$' + totalRevenue.toFixed(2));
+    $('#total-sales-count').text(filteredSales.length);
+    $('#avg-sale-amount').text('$' + (totalRevenue / Math.max(filteredSales.length, 1)).toFixed(2));
+}
+
+function loadTopProducts() {
+    const productSales = {};
+    
+    filteredSales.forEach(function(sale) {
+        if (!productSales[sale.product_name]) {
+            productSales[sale.product_name] = {
+                name: sale.product_name,
+                quantity: 0,
+                revenue: 0
+            };
+        }
+        productSales[sale.product_name].quantity += sale.quantity;
+        productSales[sale.product_name].revenue += sale.total_amount;
+    });
+    
+    const topProducts = Object.values(productSales)
+        .sort((a, b) => b.quantity - a.quantity)
+        .slice(0, 5);
+    
+    const container = $('#topProductsList');
+    container.empty();
+    
+    if (topProducts.length === 0) {
+        container.html('<p class="text-muted">No sales data available</p>');
+        return;
+    }
+    
+    topProducts.forEach(function(product, index) {
+        const item = `
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div>
+                    <strong>${index + 1}. ${product.name}</strong><br>
+                    <small class="text-muted">${product.quantity} units sold</small>
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-primary">$${product.revenue.toFixed(2)}</span>
+                </div>
+            </div>
+        `;
+        container.append(item);
+    });
+}
+
+function loadCategorySales() {
+    const categorySales = {};
+    
+    filteredSales.forEach(function(sale) {
+        const product = products.find(p => p.name === sale.product_name);
+        if (product) {
+            if (!categorySales[product.category]) {
+                categorySales[product.category] = {
+                    name: product.category,
+                    quantity: 0,
+                    revenue: 0
+                };
+            }
+            categorySales[product.category].quantity += sale.quantity;
+            categorySales[product.category].revenue += sale.total_amount;
+        }
+    });
+    
+    const container = $('#categorySalesList');
+    container.empty();
+    
+    if (Object.keys(categorySales).length === 0) {
+        container.html('<p class="text-muted">No sales data available</p>');
+        return;
+    }
+    
+    Object.values(categorySales)
+        .sort((a, b) => b.revenue - a.revenue)
+        .forEach(function(category) {
+            const percentage = (category.revenue / filteredSales.reduce((sum, sale) => sum + sale.total_amount, 0)) * 100;
+            const item = `
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>${category.name}</span>
+                        <span>$${category.revenue.toFixed(2)}</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar" style="width: ${percentage}%"></div>
+                    </div>
+                    <small class="text-muted">${category.quantity} units</small>
+                </div>
+            `;
+            container.append(item);
+        });
+}
+
+function loadInventoryReport() {
+    const tbody = $('#inventoryReportTable tbody');
+    tbody.empty();
+    
+    products.forEach(function(product) {
+        const stockValue = product.price * product.stock_quantity;
+        const status = getStockStatus(product.stock_quantity);
+        const statusClass = getStockStatusClass(product.stock_quantity);
+        
+        const row = `
+            <tr>
+                <td>${product.name}</td>
+                <td><span class="badge bg-secondary">${product.category}</span></td>
+                <td>${product.stock_quantity}</td>
+                <td>$${product.price.toFixed(2)}</td>
+                <td>$${stockValue.toFixed(2)}</td>
+                <td><span class="badge ${statusClass}">${status}</span></td>
+            </tr>
+        `;
+        tbody.append(row);
+    });
+}
+
+function calculateInventoryValue() {
+    const totalValue = products.reduce((sum, product) => sum + (product.price * product.stock_quantity), 0);
+    $('#inventory-value').text('$' + totalValue.toFixed(2));
+}
+
+function getStockStatus(stock) {
+    if (stock === 0) return 'Out of Stock';
+    if (stock < 10) return 'Low Stock';
+    return 'In Stock';
+}
+
+function getStockStatusClass(stock) {
+    if (stock === 0) return 'bg-danger';
+    if (stock < 10) return 'bg-warning';
+    return 'bg-success';
+}
+
+function showAlert(message, type) {
+    const alert = `
+        <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    $('main').prepend(alert);
+    
+    // Auto-dismiss after 5 seconds
+    setTimeout(function() {
+        $('.alert').alert('close');
+    }, 5000);
+}
+</script>
+{% endblock %}
