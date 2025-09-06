@@ -1,56 +1,260 @@
-# mdb-docs-and-content
-The following repository contains content of the mdbootstrap.com website, especially documentation. 
+# Grocery Store Management System
 
-Within the root folder you can find two main languages - English and Chineese (simplified) (to be translated). 
+A comprehensive web-based grocery store management system built with Python Flask, MySQL, HTML, CSS, JavaScript, and Bootstrap. This system provides a complete solution for managing products, categories, sales, and inventory.
 
-Next level defines technology (jQuery, Angular, React and Vue). 3rd level defines platform - web or mobile (note: currently MDB is available as a web development framework, we are builing a Native version of MDB dedicated to mobile apps). 
+## 🚀 Features
 
-4th defines documenation type (documentation/tutorial etc.), currently only docs are available at GitHub. In a future we will move also other content.
+### 📊 Dashboard
+- Real-time statistics and analytics
+- Recent sales overview
+- Low stock alerts
+- Quick action buttons
 
-Finally 5th and 6th level defines categories and specific components. Please note that the folder structure corresponds with URL i.e.:
+### 📦 Product Management
+- Add, edit, and delete products
+- Category-based organization
+- Price and stock tracking
+- Product descriptions
 
-https://mdbootstrap.com/docs/jquery/css/text-color/
+### 🏷️ Category Management
+- Create and manage product categories
+- Category descriptions
+- Easy product categorization
 
-Can be found under /en/jquery/web/docs/css/text-color/ (https://github.com/mdbootstrap/mdb-docs-and-content/tree/master/en/jquery/web/docs/css/text-color )
+### 🛒 Sales Management
+- Record new sales
+- Real-time stock updates
+- Sales history tracking
+- Revenue calculation
 
-Each folder contains multiple files: 
-- o.html  (Content of the overview TAB)  
-- o-ss.html (Content of the scrollspy for Overview TAB)  
-- gs.html (Content of the Getting started TAB)  
-- gs-ss.html (Content of the scrollspy for Getting started TAB)  
-- a.html (Content of the API TAB)  
-- a-ss.html ((Content of the scrollspy for API TAB)  
-- js.html (Specific JavaScript code imported at the bottom if needed for demo)  
+### 📋 Inventory Management
+- Stock level monitoring
+- Low stock alerts
+- Bulk stock updates
+- Inventory status tracking
 
+## 🛠️ Technology Stack
 
-So how YOU can contribute to ever growing MDB repo? It is easier than you may think.
+- **Backend**: Python Flask
+- **Database**: MySQL
+- **Frontend**: HTML5, CSS3, JavaScript (ES6+)
+- **UI Framework**: Bootstrap 5
+- **Icons**: Font Awesome
+- **Additional Libraries**: jQuery, DataTables
 
- First you have to click “Edit these docs” button placed on top of MDB component’s page of your choosing. 
+## 📋 Prerequisites
 
-<img src="http://mdbootstrap.com/img/Marketing/campaigns/Edit_these_docs/Edit%20the%20docs%201.jpg">
+Before running the application, make sure you have the following installed:
 
-Thanks to modern day magic known as a link you will jump to GitHub repository that contains designated documentation.
+- Python 3.7 or higher
+- MySQL 5.7 or higher
+- pip (Python package installer)
 
-Now you have to click “Fork” button to copy it to your GitHub account.  
+## 🔧 Installation & Setup
 
-<img src="http://mdbootstrap.com/img/Marketing/campaigns/Edit_these_docs/Edit%20the%20docs%202.jpg">
+### 1. Clone or Download the Project
+```bash
+# If using git
+git clone <repository-url>
+cd grocery-store-management
 
-After a few seconds, you should have your own version of the source file to play with. So click on the filename of documentation and then click on the pencil icon on the right. 
+# Or download and extract the ZIP file
+```
 
-<img src="http://mdbootstrap.com/img/Marketing/campaigns/Edit_these_docs/Edit%20the%20docs%203.jpg">
+### 2. Install Python Dependencies
+```bash
+pip install -r requirements.txt
+```
 
-Here it is where all the fun begins. You can freely input your insight and code snippets.
+### 3. Database Setup
 
-<img src="http://mdbootstrap.com/img/Marketing/campaigns/Edit_these_docs/Edit%20the%20docs%204.jpg">
+#### Option A: Using MySQL Command Line
+```sql
+-- Create database
+CREATE DATABASE grocery_store;
 
+-- Create user (optional)
+CREATE USER 'grocery_user'@'localhost' IDENTIFIED BY 'your_password';
+GRANT ALL PRIVILEGES ON grocery_store.* TO 'grocery_user'@'localhost';
+FLUSH PRIVILEGES;
+```
 
-To finish your adjustments you must provide commit name and description. Make sure that you also provide the name of a new branch containing your changes.
+#### Option B: Using phpMyAdmin or MySQL Workbench
+1. Create a new database named `grocery_store`
+2. The application will automatically create tables on first run
 
-<img src="http://mdbootstrap.com/img/Marketing/campaigns/Edit_these_docs/Edit%20the%20docs%205.jpg">
+### 4. Configure Environment Variables
+Edit the `.env` file with your MySQL credentials:
 
-Press “Propose file change” button, and then “Create pull request” button, finally allowing us to admire your genius and after positive verification letting you to bask in well deserved glory as a top tier programmer and code visionary. 
+```env
+MYSQL_HOST=localhost
+MYSQL_USER=root
+MYSQL_PASSWORD=your_password
+MYSQL_DB=grocery_store
+```
 
-<img src="http://mdbootstrap.com/img/Marketing/campaigns/Edit_these_docs/Edit%20the%20docs%206.jpg">
+### 5. Run the Application
+```bash
+python app.py
+```
 
-<img src="http://mdbootstrap.com/img/Marketing/campaigns/Edit_these_docs/Edit%20the%20docs%207.jpg">
+The application will be available at: `http://localhost:5000`
 
+## 📁 Project Structure
+
+```
+grocery-store-management/
+├── app.py                 # Main Flask application
+├── requirements.txt       # Python dependencies
+├── .env                  # Environment variables
+├── README.md             # This file
+├── templates/            # HTML templates
+│   ├── base.html         # Base template
+│   ├── index.html        # Dashboard
+│   ├── products.html     # Products management
+│   ├── categories.html   # Categories management
+│   ├── sales.html        # Sales management
+│   └── inventory.html    # Inventory management
+└── static/               # Static files
+    ├── css/
+    │   └── style.css     # Custom styles
+    └── js/
+        └── main.js       # JavaScript functions
+```
+
+## 🎯 Usage Guide
+
+### Dashboard
+- View real-time statistics
+- Monitor recent sales
+- Check low stock alerts
+- Access quick actions
+
+### Managing Products
+1. Navigate to "Products" from the main menu
+2. Click "Add Product" to create new products
+3. Fill in product details (name, category, price, stock, description)
+4. Use edit/delete buttons to modify existing products
+
+### Managing Categories
+1. Go to "Categories" section
+2. Click "Add Category" to create new categories
+3. Provide category name and description
+4. Categories can be used when adding products
+
+### Recording Sales
+1. Navigate to "Sales" section
+2. Click "Record Sale"
+3. Select product from dropdown
+4. Enter quantity (system shows available stock)
+5. Confirm the sale
+
+### Inventory Management
+1. Go to "Inventory" section
+2. View current stock levels
+3. Filter by status (In Stock, Low Stock, Out of Stock)
+4. Click "Update" to modify stock quantities
+5. Provide reason for stock changes
+
+## 🔧 API Endpoints
+
+### Products
+- `GET /api/products` - Get all products
+- `POST /api/products` - Add new product
+- `PUT /api/products/<id>` - Update product
+- `DELETE /api/products/<id>` - Delete product
+
+### Categories
+- `GET /api/categories` - Get all categories
+- `POST /api/categories` - Add new category
+
+### Sales
+- `GET /api/sales` - Get all sales
+- `POST /api/sales` - Record new sale
+
+### Inventory
+- `GET /api/inventory` - Get inventory status
+- `PUT /api/inventory/<id>` - Update stock quantity
+
+## 🎨 Customization
+
+### Styling
+- Modify `static/css/style.css` for custom styling
+- Bootstrap classes can be customized
+- Color scheme can be changed in CSS variables
+
+### Functionality
+- Add new features in `app.py`
+- Extend JavaScript functions in `static/js/main.js`
+- Create new templates in `templates/` directory
+
+## 🐛 Troubleshooting
+
+### Common Issues
+
+1. **Database Connection Error**
+   - Check MySQL service is running
+   - Verify credentials in `.env` file
+   - Ensure database exists
+
+2. **Port Already in Use**
+   - Change port in `app.py`: `app.run(port=5001)`
+   - Or kill process using port 5000
+
+3. **Module Not Found Error**
+   - Install dependencies: `pip install -r requirements.txt`
+   - Check Python version compatibility
+
+4. **Permission Denied**
+   - Ensure MySQL user has proper privileges
+   - Check file permissions
+
+### Debug Mode
+Enable debug mode in `app.py`:
+```python
+app.run(debug=True)
+```
+
+## 📈 Future Enhancements
+
+- [ ] User authentication and authorization
+- [ ] Barcode scanning support
+- [ ] Advanced reporting and analytics
+- [ ] Multi-store support
+- [ ] Supplier management
+- [ ] Purchase order system
+- [ ] Customer management
+- [ ] Email notifications
+- [ ] Mobile app integration
+- [ ] API rate limiting
+- [ ] Data backup and restore
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Test thoroughly
+5. Submit a pull request
+
+## 📄 License
+
+This project is open source and available under the [MIT License](LICENSE).
+
+## 📞 Support
+
+For support and questions:
+- Create an issue in the repository
+- Check the troubleshooting section
+- Review the documentation
+
+## 🙏 Acknowledgments
+
+- Bootstrap team for the excellent UI framework
+- Flask community for the web framework
+- Font Awesome for the icons
+- All contributors and users
+
+---
+
+**Note**: This is a demo application. For production use, consider implementing proper security measures, user authentication, and data validation.

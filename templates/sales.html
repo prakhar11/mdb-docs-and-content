@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}Sales - Grocery Store Management System{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="fas fa-shopping-cart me-2"></i>Sales Management</h1>
+            <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#saleModal">
+                <i class="fas fa-plus me-2"></i>Record Sale
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Sales Table -->
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped" id="salesTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Product</th>
+                        <th>Quantity</th>
+                        <th>Unit Price</th>
+                        <th>Total Price</th>
+                        <th>Sale Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Sales will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Sale Modal -->
+<div class="modal fade" id="saleModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Record New Sale</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="saleForm">
+                    <div class="mb-3">
+                        <label for="saleProduct" class="form-label">Product</label>
+                        <select class="form-select" id="saleProduct" required>
+                            <option value="">Select Product</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="saleQuantity" class="form-label">Quantity</label>
+                        <input type="number" class="form-control" id="saleQuantity" min="1" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="saleUnitPrice" class="form-label">Unit Price ($)</label>
+                        <input type="number" class="form-control" id="saleUnitPrice" step="0.01" min="0" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label for="saleTotalPrice" class="form-label">Total Price ($)</label>
+                        <input type="number" class="form-control" id="saleTotalPrice" step="0.01" min="0" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label for="availableStock" class="form-label">Available Stock</label>
+                        <input type="text" class="form-control" id="availableStock" readonly>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" id="saveSale">Record Sale</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let products = [];
+let sales = [];
+
+$(document).ready(function() {
+    loadProducts();
+    loadSales();
+    
+    $('#saveSale').click(function() {
+        saveSale();
+    });
+    
+    $('#saleProduct').change(function() {
+        updateProductDetails();
+    });
+    
+    $('#saleQuantity').on('input', function() {
+        calculateTotal();
+    });
+    
+    $('#saleModal').on('hidden.bs.modal', function() {
+        resetSaleForm();
+    });
+});
+
+function loadProducts() {
+    $.get('/api/products', function(data) {
+        products = data;
+        const productSelect = $('#saleProduct');
+        productSelect.empty().append('<option value="">Select Product</option>');
+        data.forEach(product => {
+            if (product.stock_quantity > 0) {
+                productSelect.append(`<option value="${product.id}" data-price="${product.price}" data-stock="${product.stock_quantity}">${product.name} (Stock: ${product.stock_quantity})</option>`);
+            }
+        });
+    });
+}
+
+function loadSales() {
+    $.get('/api/sales', function(data) {
+        sales = data;
+        displaySales(data);
+    });
+}
+
+function displaySales(salesData) {
+    const tbody = $('#salesTable tbody');
+    tbody.empty();
+    
+    salesData.forEach(sale => {
+        const row = `
+            <tr>
+                <td>${sale.id}</td>
+                <td>${sale.product_name}</td>
+                <td>${sale.quantity}</td>
+                <td>$${sale.unit_price.toFixed(2)}</td>
+                <td>$${sale.total_price.toFixed(2)}</td>
+                <td>${new Date(sale.sale_date).toLocaleString()}</td>
+            </tr>
+        `;
+        tbody.append(row);
+    });
+}
+
+function updateProductDetails() {
+    const selectedProductId = $('#saleProduct').val();
+    const selectedOption = $('#saleProduct option:selected');
+    
+    if (selectedProductId) {
+        const price = selectedOption.data('price');
+        const stock = selectedOption.data('stock');
+        
+        $('#saleUnitPrice').val(price);
+        $('#availableStock').val(stock);
+        $('#saleQuantity').attr('max', stock);
+        $('#saleQuantity').val(1);
+        calculateTotal();
+    } else {
+        $('#saleUnitPrice').val('');
+        $('#availableStock').val('');
+        $('#saleQuantity').val('');
+        $('#saleTotalPrice').val('');
+    }
+}
+
+function calculateTotal() {
+    const quantity = parseInt($('#saleQuantity').val()) || 0;
+    const unitPrice = parseFloat($('#saleUnitPrice').val()) || 0;
+    const total = quantity * unitPrice;
+    $('#saleTotalPrice').val(total.toFixed(2));
+}
+
+function saveSale() {
+    const saleData = {
+        product_id: parseInt($('#saleProduct').val()),
+        quantity: parseInt($('#saleQuantity').val()),
+        total_price: parseFloat($('#saleTotalPrice').val())
+    };
+    
+    $.ajax({
+        url: '/api/sales',
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify(saleData),
+        success: function() {
+            showAlert('Sale recorded successfully', 'success');
+            $('#saleModal').modal('hide');
+            loadSales();
+            loadProducts(); // Refresh products to update stock
+        },
+        error: function(xhr) {
+            const error = xhr.responseJSON ? xhr.responseJSON.error : 'Error recording sale';
+            showAlert(error, 'danger');
+        }
+    });
+}
+
+function resetSaleForm() {
+    $('#saleForm')[0].reset();
+    $('#saleProduct').val('');
+    $('#saleUnitPrice').val('');
+    $('#saleTotalPrice').val('');
+    $('#availableStock').val('');
+}
+</script>
+{% endblock %}
