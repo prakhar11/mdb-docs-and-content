@@ -1,0 +1,344 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - Grocery Store Management System{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">
+            <i class="fas fa-chart-bar me-2"></i>Reports & Analytics
+        </h1>
+    </div>
+</div>
+
+<!-- Report Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title" id="total-products-report">0</h4>
+                        <p class="card-text">Total Products</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-box fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title" id="total-customers-report">0</h4>
+                        <p class="card-text">Total Customers</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-users fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title" id="total-orders-report">0</h4>
+                        <p class="card-text">Total Orders</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-shopping-cart fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4 class="card-title" id="total-revenue-report">$0</h4>
+                        <p class="card-text">Total Revenue</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-dollar-sign fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Section -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>Products by Category
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="categoryChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-chart-line me-2"></i>Stock Levels
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="stockChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Reports -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Low Stock Products
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Category</th>
+                                <th>Stock</th>
+                                <th>Price</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lowStockTable">
+                            <!-- Data will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-star me-2"></i>Top Products by Stock Value
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Category</th>
+                                <th>Stock</th>
+                                <th>Value</th>
+                            </tr>
+                        </thead>
+                        <tbody id="topProductsTable">
+                            <!-- Data will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+let products = [];
+let orders = [];
+
+$(document).ready(function() {
+    loadReportsData();
+});
+
+function loadReportsData() {
+    // Load products
+    $.ajax({
+        url: '/api/products',
+        method: 'GET',
+        success: function(data) {
+            products = data;
+            loadOrdersData();
+        },
+        error: function(xhr, status, error) {
+            console.error('Error loading products:', error);
+        }
+    });
+}
+
+function loadOrdersData() {
+    // Load orders
+    $.ajax({
+        url: '/api/orders',
+        method: 'GET',
+        success: function(data) {
+            orders = data;
+            generateReports();
+        },
+        error: function(xhr, status, error) {
+            console.error('Error loading orders:', error);
+        }
+    });
+}
+
+function generateReports() {
+    updateReportCards();
+    generateCategoryChart();
+    generateStockChart();
+    generateLowStockTable();
+    generateTopProductsTable();
+}
+
+function updateReportCards() {
+    $('#total-products-report').text(products.length);
+    $('#total-customers-report').text(orders.length > 0 ? new Set(orders.map(o => o.customer_id)).size : 0);
+    $('#total-orders-report').text(orders.length);
+    
+    const totalRevenue = orders
+        .filter(o => o.status === 'completed')
+        .reduce((sum, o) => sum + parseFloat(o.total_amount), 0);
+    $('#total-revenue-report').text('$' + totalRevenue.toFixed(2));
+}
+
+function generateCategoryChart() {
+    const categoryCount = {};
+    products.forEach(product => {
+        categoryCount[product.category] = (categoryCount[product.category] || 0) + 1;
+    });
+    
+    const ctx = document.getElementById('categoryChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(categoryCount),
+            datasets: [{
+                data: Object.values(categoryCount),
+                backgroundColor: [
+                    '#FF6384',
+                    '#36A2EB',
+                    '#FFCE56',
+                    '#4BC0C0',
+                    '#9966FF',
+                    '#FF9F40',
+                    '#FF6384',
+                    '#C9CBCF',
+                    '#4BC0C0',
+                    '#FF6384'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+}
+
+function generateStockChart() {
+    const lowStock = products.filter(p => p.stock_quantity < 10).length;
+    const mediumStock = products.filter(p => p.stock_quantity >= 10 && p.stock_quantity < 50).length;
+    const highStock = products.filter(p => p.stock_quantity >= 50).length;
+    
+    const ctx = document.getElementById('stockChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['Low Stock (<10)', 'Medium Stock (10-49)', 'High Stock (50+)'],
+            datasets: [{
+                label: 'Number of Products',
+                data: [lowStock, mediumStock, highStock],
+                backgroundColor: ['#FF6384', '#FFCE56', '#4BC0C0']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+function generateLowStockTable() {
+    const lowStockProducts = products
+        .filter(p => p.stock_quantity < 10)
+        .sort((a, b) => a.stock_quantity - b.stock_quantity)
+        .slice(0, 10);
+    
+    const tbody = $('#lowStockTable');
+    tbody.empty();
+    
+    if (lowStockProducts.length === 0) {
+        tbody.append('<tr><td colspan="4" class="text-center">No low stock products</td></tr>');
+        return;
+    }
+    
+    lowStockProducts.forEach(product => {
+        tbody.append(`
+            <tr>
+                <td>${product.name}</td>
+                <td><span class="badge bg-secondary">${product.category}</span></td>
+                <td><span class="text-danger">${product.stock_quantity}</span></td>
+                <td>$${parseFloat(product.price).toFixed(2)}</td>
+            </tr>
+        `);
+    });
+}
+
+function generateTopProductsTable() {
+    const topProducts = products
+        .map(p => ({
+            ...p,
+            stockValue: p.stock_quantity * parseFloat(p.price)
+        }))
+        .sort((a, b) => b.stockValue - a.stockValue)
+        .slice(0, 10);
+    
+    const tbody = $('#topProductsTable');
+    tbody.empty();
+    
+    if (topProducts.length === 0) {
+        tbody.append('<tr><td colspan="4" class="text-center">No products found</td></tr>');
+        return;
+    }
+    
+    topProducts.forEach(product => {
+        tbody.append(`
+            <tr>
+                <td>${product.name}</td>
+                <td><span class="badge bg-secondary">${product.category}</span></td>
+                <td>${product.stock_quantity}</td>
+                <td>$${product.stockValue.toFixed(2)}</td>
+            </tr>
+        `);
+    });
+}
+</script>
+{% endblock %}
