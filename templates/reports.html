@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - Grocery Store Management{% endblock %}
+{% block page_title %}Reports & Analytics{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Sales Summary Cards -->
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-uppercase mb-1">Total Sales (30 days)</div>
+                        <div class="h5 mb-0 font-weight-bold" id="totalSales30Days">$0.00</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-chart-line fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-uppercase mb-1">Average Sale</div>
+                        <div class="h5 mb-0 font-weight-bold" id="averageSale">$0.00</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-calculator fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-uppercase mb-1">Total Transactions</div>
+                        <div class="h5 mb-0 font-weight-bold" id="totalTransactions">0</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-receipt fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card stat-card">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-uppercase mb-1">Top Product</div>
+                        <div class="h5 mb-0 font-weight-bold" id="topProduct">-</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-star fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Sales Chart -->
+    <div class="col-lg-8 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary">Sales Trend (Last 30 Days)</h6>
+            </div>
+            <div class="card-body">
+                <canvas id="salesTrendChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Products -->
+    <div class="col-lg-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary">Top Selling Products</h6>
+            </div>
+            <div class="card-body">
+                <div id="topProductsList">
+                    {% if top_products %}
+                        {% for product in top_products %}
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div>
+                                <h6 class="mb-0">{{ product.name }}</h6>
+                                <small class="text-muted">{{ product.total_sold }} units sold</small>
+                            </div>
+                            <span class="badge bg-primary">{{ loop.index }}</span>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted">No sales data available</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Payment Methods Chart -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary">Payment Methods Distribution</h6>
+            </div>
+            <div class="card-body">
+                <canvas id="paymentMethodsChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Category Performance -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary">Category Performance</h6>
+            </div>
+            <div class="card-body">
+                <canvas id="categoryPerformanceChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Reports -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary">Detailed Reports</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <button class="btn btn-outline-primary w-100" onclick="generateDailyReport()">
+                            <i class="fas fa-calendar-day me-2"></i>Daily Report
+                        </button>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <button class="btn btn-outline-success w-100" onclick="generateWeeklyReport()">
+                            <i class="fas fa-calendar-week me-2"></i>Weekly Report
+                        </button>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <button class="btn btn-outline-info w-100" onclick="generateMonthlyReport()">
+                            <i class="fas fa-calendar-alt me-2"></i>Monthly Report
+                        </button>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <button class="btn btn-outline-warning w-100" onclick="exportReport()">
+                            <i class="fas fa-download me-2"></i>Export Report
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Sample data for charts
+    const salesData = {{ sales_data | tojson }};
+    const topProducts = {{ top_products | tojson }};
+
+    // Calculate summary statistics
+    let totalSales = 0;
+    let totalTransactions = 0;
+    let topProductName = '-';
+
+    if (salesData.length > 0) {
+        totalSales = salesData.reduce((sum, day) => sum + (day.total_revenue || 0), 0);
+        totalTransactions = salesData.reduce((sum, day) => sum + (day.sales_count || 0), 0);
+    }
+
+    if (topProducts.length > 0) {
+        topProductName = topProducts[0].name;
+    }
+
+    const averageSale = totalTransactions > 0 ? totalSales / totalTransactions : 0;
+
+    // Update summary cards
+    document.getElementById('totalSales30Days').textContent = '$' + totalSales.toFixed(2);
+    document.getElementById('averageSale').textContent = '$' + averageSale.toFixed(2);
+    document.getElementById('totalTransactions').textContent = totalTransactions;
+    document.getElementById('topProduct').textContent = topProductName;
+
+    // Sales Trend Chart
+    const salesTrendCtx = document.getElementById('salesTrendChart').getContext('2d');
+    const salesTrendChart = new Chart(salesTrendCtx, {
+        type: 'line',
+        data: {
+            labels: salesData.map(day => day.date),
+            datasets: [{
+                label: 'Daily Sales ($)',
+                data: salesData.map(day => day.total_revenue || 0),
+                borderColor: '#667eea',
+                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+
+    // Payment Methods Chart
+    const paymentMethodsCtx = document.getElementById('paymentMethodsChart').getContext('2d');
+    const paymentMethodsChart = new Chart(paymentMethodsCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Cash', 'Card', 'Digital'],
+            datasets: [{
+                data: [45, 35, 20], // Sample data
+                backgroundColor: ['#667eea', '#764ba2', '#f093fb']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+
+    // Category Performance Chart
+    const categoryPerformanceCtx = document.getElementById('categoryPerformanceChart').getContext('2d');
+    const categoryPerformanceChart = new Chart(categoryPerformanceCtx, {
+        type: 'bar',
+        data: {
+            labels: ['Fruits & Vegetables', 'Dairy', 'Meat', 'Bakery', 'Beverages'],
+            datasets: [{
+                label: 'Sales ($)',
+                data: [1200, 800, 1500, 600, 900], // Sample data
+                backgroundColor: '#667eea'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+
+    // Report generation functions
+    function generateDailyReport() {
+        const today = new Date().toISOString().split('T')[0];
+        window.open(`/report/daily?date=${today}`, '_blank');
+    }
+
+    function generateWeeklyReport() {
+        const today = new Date();
+        const weekStart = new Date(today.setDate(today.getDate() - today.getDay()));
+        window.open(`/report/weekly?start=${weekStart.toISOString().split('T')[0]}`, '_blank');
+    }
+
+    function generateMonthlyReport() {
+        const today = new Date();
+        const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+        window.open(`/report/monthly?start=${monthStart.toISOString().split('T')[0]}`, '_blank');
+    }
+
+    function exportReport() {
+        // Create CSV content
+        let csvContent = "Date,Sales Count,Total Revenue\n";
+        salesData.forEach(day => {
+            csvContent += `${day.date},${day.sales_count || 0},${day.total_revenue || 0}\n`;
+        });
+
+        // Download CSV
+        const blob = new Blob([csvContent], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'sales_report.csv';
+        a.click();
+        window.URL.revokeObjectURL(url);
+    }
+</script>
+{% endblock %}
