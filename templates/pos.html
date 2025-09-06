@@ -1,0 +1,365 @@
+{% extends "base.html" %}
+
+{% block title %}Point of Sale - Grocery Store Management{% endblock %}
+{% block page_title %}Point of Sale{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Product Selection -->
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary">Select Products</h6>
+            </div>
+            <div class="card-body">
+                <!-- Category Filter -->
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <select class="form-select" id="categoryFilter">
+                            <option value="">All Categories</option>
+                            {% for category in categories %}
+                            <option value="{{ category.id }}">{{ category.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <input type="text" class="form-control" id="searchProduct" placeholder="Search products...">
+                    </div>
+                </div>
+                
+                <!-- Products Grid -->
+                <div class="row" id="productsGrid">
+                    {% for product in products %}
+                    <div class="col-md-4 col-lg-3 mb-3 product-item" data-category="{{ product.category_id }}" data-name="{{ product.name.lower() }}">
+                        <div class="card pos-item" onclick="addToCart({{ product.id }}, '{{ product.name }}', {{ product.price }}, {{ product.stock_quantity }})">
+                            <div class="card-body text-center">
+                                <h6 class="card-title">{{ product.name }}</h6>
+                                <p class="card-text text-muted">{{ product.category.name }}</p>
+                                <h5 class="text-primary">${{ "%.2f"|format(product.price) }}</h5>
+                                <small class="text-muted">Stock: {{ product.stock_quantity }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Shopping Cart -->
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">Shopping Cart</h6>
+                <button class="btn btn-sm btn-outline-danger" onclick="clearCart()">Clear</button>
+            </div>
+            <div class="card-body">
+                <div id="cartItems">
+                    <p class="text-muted text-center">No items in cart</p>
+                </div>
+                
+                <hr>
+                
+                <!-- Cart Summary -->
+                <div class="row mb-2">
+                    <div class="col-6">Subtotal:</div>
+                    <div class="col-6 text-end" id="subtotal">$0.00</div>
+                </div>
+                <div class="row mb-2">
+                    <div class="col-6">Tax (8%):</div>
+                    <div class="col-6 text-end" id="tax">$0.00</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-6">Discount:</div>
+                    <div class="col-6 text-end" id="discount">$0.00</div>
+                </div>
+                <hr>
+                <div class="row mb-3">
+                    <div class="col-6"><strong>Total:</strong></div>
+                    <div class="col-6 text-end"><strong id="total">$0.00</strong></div>
+                </div>
+                
+                <!-- Payment Method -->
+                <div class="mb-3">
+                    <label class="form-label">Payment Method</label>
+                    <select class="form-select" id="paymentMethod">
+                        <option value="cash">Cash</option>
+                        <option value="card">Card</option>
+                        <option value="digital">Digital Payment</option>
+                    </select>
+                </div>
+                
+                <!-- Checkout Button -->
+                <button class="btn btn-success w-100" onclick="processSale()" id="checkoutBtn" disabled>
+                    <i class="fas fa-credit-card me-2"></i>Process Sale
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Receipt Modal -->
+<div class="modal fade" id="receiptModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Sale Receipt</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="receiptContent">
+                <!-- Receipt content will be populated here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="printReceipt()">Print</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let cart = [];
+    let cartTotal = 0;
+    let taxRate = 0.08; // 8% tax
+
+    // Filter products by category
+    document.getElementById('categoryFilter').addEventListener('change', function() {
+        const selectedCategory = this.value;
+        const productItems = document.querySelectorAll('.product-item');
+        
+        productItems.forEach(item => {
+            if (selectedCategory === '' || item.dataset.category === selectedCategory) {
+                item.style.display = 'block';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    });
+
+    // Search products
+    document.getElementById('searchProduct').addEventListener('input', function() {
+        const searchTerm = this.value.toLowerCase();
+        const productItems = document.querySelectorAll('.product-item');
+        
+        productItems.forEach(item => {
+            const productName = item.dataset.name;
+            if (productName.includes(searchTerm)) {
+                item.style.display = 'block';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    });
+
+    // Add product to cart
+    function addToCart(productId, productName, price, stock) {
+        const existingItem = cart.find(item => item.product_id === productId);
+        
+        if (existingItem) {
+            if (existingItem.quantity < stock) {
+                existingItem.quantity++;
+                existingItem.total_price = existingItem.quantity * existingItem.unit_price;
+            } else {
+                alert('Not enough stock available');
+                return;
+            }
+        } else {
+            cart.push({
+                product_id: productId,
+                name: productName,
+                unit_price: price,
+                quantity: 1,
+                total_price: price
+            });
+        }
+        
+        updateCartDisplay();
+    }
+
+    // Update cart display
+    function updateCartDisplay() {
+        const cartItemsDiv = document.getElementById('cartItems');
+        
+        if (cart.length === 0) {
+            cartItemsDiv.innerHTML = '<p class="text-muted text-center">No items in cart</p>';
+            document.getElementById('checkoutBtn').disabled = true;
+        } else {
+            let html = '';
+            cart.forEach((item, index) => {
+                html += `
+                    <div class="cart-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">${item.name}</h6>
+                                <small class="text-muted">$${item.unit_price.toFixed(2)} each</small>
+                            </div>
+                            <div class="text-end">
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <button class="btn btn-outline-secondary" onclick="updateQuantity(${index}, -1)">-</button>
+                                    <span class="btn btn-outline-secondary">${item.quantity}</span>
+                                    <button class="btn btn-outline-secondary" onclick="updateQuantity(${index}, 1)">+</button>
+                                </div>
+                                <div class="mt-1">
+                                    <strong>$${item.total_price.toFixed(2)}</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            cartItemsDiv.innerHTML = html;
+            document.getElementById('checkoutBtn').disabled = false;
+        }
+        
+        calculateTotal();
+    }
+
+    // Update item quantity
+    function updateQuantity(index, change) {
+        const item = cart[index];
+        const newQuantity = item.quantity + change;
+        
+        if (newQuantity <= 0) {
+            cart.splice(index, 1);
+        } else {
+            item.quantity = newQuantity;
+            item.total_price = item.quantity * item.unit_price;
+        }
+        
+        updateCartDisplay();
+    }
+
+    // Calculate total
+    function calculateTotal() {
+        cartTotal = cart.reduce((sum, item) => sum + item.total_price, 0);
+        const tax = cartTotal * taxRate;
+        const total = cartTotal + tax;
+        
+        document.getElementById('subtotal').textContent = `$${cartTotal.toFixed(2)}`;
+        document.getElementById('tax').textContent = `$${tax.toFixed(2)}`;
+        document.getElementById('total').textContent = `$${total.toFixed(2)}`;
+    }
+
+    // Clear cart
+    function clearCart() {
+        cart = [];
+        updateCartDisplay();
+    }
+
+    // Process sale
+    function processSale() {
+        if (cart.length === 0) {
+            alert('Cart is empty');
+            return;
+        }
+        
+        const paymentMethod = document.getElementById('paymentMethod').value;
+        const tax = cartTotal * taxRate;
+        const total = cartTotal + tax;
+        
+        const saleData = {
+            items: cart,
+            total_amount: total,
+            tax_amount: tax,
+            discount_amount: 0,
+            payment_method: paymentMethod
+        };
+        
+        fetch('/process_sale', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(saleData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showReceipt(data.sale_id);
+                clearCart();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        });
+    }
+
+    // Show receipt
+    function showReceipt(saleId) {
+        const tax = cartTotal * taxRate;
+        const total = cartTotal + tax;
+        
+        let receiptHtml = `
+            <div class="text-center mb-3">
+                <h4>GroceryStore</h4>
+                <p class="mb-0">Sale #${saleId}</p>
+                <p class="mb-0">${new Date().toLocaleString()}</p>
+            </div>
+            <hr>
+            <div class="mb-3">
+        `;
+        
+        cart.forEach(item => {
+            receiptHtml += `
+                <div class="d-flex justify-content-between">
+                    <span>${item.name} x${item.quantity}</span>
+                    <span>$${item.total_price.toFixed(2)}</span>
+                </div>
+            `;
+        });
+        
+        receiptHtml += `
+            </div>
+            <hr>
+            <div class="d-flex justify-content-between">
+                <span>Subtotal:</span>
+                <span>$${cartTotal.toFixed(2)}</span>
+            </div>
+            <div class="d-flex justify-content-between">
+                <span>Tax:</span>
+                <span>$${tax.toFixed(2)}</span>
+            </div>
+            <hr>
+            <div class="d-flex justify-content-between">
+                <strong>Total:</strong>
+                <strong>$${total.toFixed(2)}</strong>
+            </div>
+            <div class="d-flex justify-content-between">
+                <span>Payment:</span>
+                <span>${document.getElementById('paymentMethod').value.toUpperCase()}</span>
+            </div>
+        `;
+        
+        document.getElementById('receiptContent').innerHTML = receiptHtml;
+        new bootstrap.Modal(document.getElementById('receiptModal')).show();
+    }
+
+    // Print receipt
+    function printReceipt() {
+        const receiptContent = document.getElementById('receiptContent').innerHTML;
+        const printWindow = window.open('', '_blank');
+        printWindow.document.write(`
+            <html>
+                <head>
+                    <title>Receipt</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; margin: 20px; }
+                        .text-center { text-align: center; }
+                        .d-flex { display: flex; }
+                        .justify-content-between { justify-content: space-between; }
+                        .mb-3 { margin-bottom: 1rem; }
+                        .mb-0 { margin-bottom: 0; }
+                        hr { border: 1px solid #ccc; }
+                    </style>
+                </head>
+                <body>
+                    ${receiptContent}
+                </body>
+            </html>
+        `);
+        printWindow.document.close();
+        printWindow.print();
+    }
+</script>
+{% endblock %}
